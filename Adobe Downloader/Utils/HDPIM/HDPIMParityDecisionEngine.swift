@@ -676,6 +676,7 @@ final class HDPIMParityDecisionEngine {
     func makeDownloadPresentation(from decision: HDPIMResolvedProductDecision, useDelta: Bool = false) -> ([Package], [DependenciesToDownload]) {
         var allPackages: [Package] = []
         var dependencies: [DependenciesToDownload] = []
+        let shouldUseDelta = useDelta && HDPIMDeltaSelector.isDeltaDownloadEnabled
 
         for dependency in decision.dependencies {
             guard !dependency.packages.isEmpty else {
@@ -702,7 +703,7 @@ final class HDPIMParityDecisionEngine {
                     return nil
                 }
 
-                if useDelta {
+                if shouldUseDelta {
                     let installedVersion = packageDecision.installedPackageVersion?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     if !installedVersion.isEmpty, installedVersion == packageDecision.packageVersion {
@@ -710,7 +711,7 @@ final class HDPIMParityDecisionEngine {
                     }
                 }
 
-                let delta = useDelta ? packageDecision.selectedDeltaPackage : nil
+                let delta = shouldUseDelta ? packageDecision.selectedDeltaPackage : nil
 
                 let package = Package(
                     type: parsed.type,

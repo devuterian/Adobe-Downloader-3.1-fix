@@ -1027,7 +1027,8 @@ private struct VersionDetails: View {
                     onCustomDownload: onCustomDownload
                 )
 
-                if cachedPackageSizes[version]?.deltaSize != nil {
+                if HDPIMDeltaSelector.isDeltaDownloadEnabled,
+                   cachedPackageSizes[version]?.deltaSize != nil {
                     DeltaUpdateButton(
                         version: version,
                         onDeltaUpdate: { version in
@@ -1068,7 +1069,8 @@ private struct VersionDetails: View {
                 acc + dep.packages.filter { $0.isSelected }
                     .reduce(Int64(0)) { $0 + $1.downloadSize }
             }
-            let hasDelta = decision.dependencies.flatMap { $0.packages }.contains { $0.selectedDeltaPackage != nil }
+            let hasDelta = HDPIMDeltaSelector.isDeltaDownloadEnabled
+                && decision.dependencies.flatMap { $0.packages }.contains { $0.selectedDeltaPackage != nil }
             var deltaTotal: Int64? = nil
             if hasDelta {
                 let (_, deltaDeps) = HDPIMParityDecisionEngine.shared.makeDownloadPresentation(from: decision, useDelta: true)

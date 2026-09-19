@@ -23,6 +23,13 @@ updating it.**
 
 ## 📔 Latest Log
 
+### 2026-09-20 v3.1.1 Update Log
+
+- fix: Full packages are no longer misidentified as delta packages because `application.json` advertises delta metadata
+- fix: Temporarily disabled incomplete delta downloads so updates always use Adobe's official full packages
+- fix: Prevented installation rollback caused by delta packages that do not contain `diff.json`
+- tool: Added a backup-preserving full-package repair tool for the official 3.1.0 app
+
 ### 2026-06-22 v3.1.0 Update Log
 
 - fix: Fixed excessive memory usage during Adobe product downloads

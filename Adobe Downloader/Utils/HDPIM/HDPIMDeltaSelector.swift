@@ -9,6 +9,9 @@ enum DeltaSelection {
 final class HDPIMDeltaSelector {
 
     static let shared = HDPIMDeltaSelector()
+    // Adobe's current delta archives are not consistently self-contained.
+    // Keep updates on the full-package path until they can be validated before download.
+    static let isDeltaDownloadEnabled = false
     private init() {}
 
     func selectDeltaPackage(
@@ -18,6 +21,10 @@ final class HDPIMDeltaSelector {
         codexVersion: String,
         processorFamily: HDPIMProcessorFamily
     ) async -> DeltaSelection {
+        guard Self.isDeltaDownloadEnabled else {
+            return .fullPackage
+        }
+
         guard !parsedPackage.deltaPackages.isEmpty else {
             return .fullPackage
         }

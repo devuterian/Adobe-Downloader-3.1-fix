@@ -679,6 +679,12 @@ class HDPIMInstallPipeline {
             return .databaseOnly(installedPackage)
         }
 
+        // application.json can advertise DeltaPackages even when the downloaded
+        // archive is the full package. Never infer delta mode from metadata alone.
+        guard package.parsed.fullPackageName.contains("_delta_") else {
+            return .full(installedPackage)
+        }
+
         let deltaSelection = await HDPIMDeltaSelector.shared.selectDeltaPackage(
             parsedPackage: package.parsed,
             installedPackageVersion: installedPackage.packageVersion,

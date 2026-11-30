@@ -1,12 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @StateObject private var networkManager = globalNetworkManager
-    @State private var isRefreshing = false
-    @State private var errorMessage: String?
     @State private var showDownloadManager = false
     @State private var searchText = ""
-    @State private var currentApiVersion = StorageData.shared.apiVersion
+    @StorageValue(\.apiVersion) private var currentApiVersion
     @Binding var showSettingsView: Bool
 
     private var filteredProducts: [UniqueProduct] {
@@ -22,15 +21,13 @@ struct ContentView: View {
     }
 
     private func refreshData() {
-        isRefreshing = true
-        errorMessage = nil
         Task {
             await networkManager.fetchProducts()
-            await MainActor.run { isRefreshing = false }
         }
     }
 
     var body: some View {
+        let _ = interfaceLanguage
         VStack(spacing: 0) {
             BannerView()
             
@@ -52,33 +49,32 @@ struct ContentView: View {
             ToolbarView(
                 currentApiVersion: $currentApiVersion,
                 showDownloadManager: $showDownloadManager,
-                isRefreshing: isRefreshing,
+                isRefreshing: networkManager.isFetchingProducts,
                 downloadTasksCount: networkManager.downloadTasks.count,
                 onRefresh: refreshData,
                 openSettings: openSettings
             )
         }
-        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索应用或产品 ID")
+        .searchable(text: $searchText, placement: .toolbar, prompt: AppLocalized("搜索应用或产品 ID"))
         .onChange(of: currentApiVersion) { newValue in
-            StorageData.shared.apiVersion = newValue
             refreshData()
         }
-        .onAppear { 
-            if globalCcmResult.products.isEmpty { 
-                refreshData() 
-            } 
+        .task {
+            await networkManager.fetchProducts(forceRefresh: false)
         }
     }
 }
 
 struct SearchField: View {
+    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @Binding var text: String
 
     var body: some View {
+        let _ = interfaceLanguage
         HStack {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(.secondary)
-            TextField("搜索应用", text: $text)
+            TextField(AppLocalized("搜索应用"), text: $text)
                 .textFieldStyle(PlainTextFieldStyle())
             if !text.isEmpty {
                 Button(action: { text = "" }) {

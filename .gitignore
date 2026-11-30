@@ -45,3 +45,7 @@ playground.xcworkspace
 
 # Swift Package Manager
 .build/
+
+analyze
+
+release.sh

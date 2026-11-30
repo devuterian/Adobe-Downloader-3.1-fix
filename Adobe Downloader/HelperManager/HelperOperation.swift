@@ -6,17 +6,21 @@ enum HelperOperation: Codable, Equatable {
     case copyFile(source: String, destination: String)
     case setPermissions(path: String, mode: Int)
     case executeShell(command: String)
+    case runDiagnostic(id: UUID, command: String, timeout: Double)
+    case cancelDiagnostic(id: UUID)
     case hdpimInstall(productDir: String, userHome: String, executablePath: String?)
     case hdpimUninstall(request: HDPIMUninstallHelperRequest, userHome: String, executablePath: String?)
     case triggerTCCPrompt
     case cancelOperation
+    case hdpimProgress(operationID: UUID)
+    case cancelHDPIMOperation(operationID: UUID)
     case getVersion
 
     var requiresValidation: Bool {
         switch self {
         case .installPackage, .uninstallPath, .copyFile, .setPermissions:
             return true
-        case .executeShell, .hdpimInstall, .hdpimUninstall, .triggerTCCPrompt, .cancelOperation, .getVersion:
+        case .executeShell, .runDiagnostic, .cancelDiagnostic, .hdpimInstall, .hdpimUninstall, .triggerTCCPrompt, .cancelOperation, .hdpimProgress, .cancelHDPIMOperation, .getVersion:
             return false
         }
     }
@@ -33,6 +37,10 @@ enum HelperOperation: Codable, Equatable {
             return "Set permissions \(String(mode, radix: 8)): \(URL(fileURLWithPath: path).lastPathComponent)"
         case .executeShell(let command):
             return "Execute: \(command.prefix(50))..."
+        case .runDiagnostic(let id, _, _):
+            return "Run diagnostic: \(id)"
+        case .cancelDiagnostic(let id):
+            return "Cancel diagnostic: \(id)"
         case .hdpimInstall(let productDir, _, _):
             return "HDPIM install: \(URL(fileURLWithPath: productDir).lastPathComponent)"
         case .hdpimUninstall(let request, _, _):
@@ -41,6 +49,10 @@ enum HelperOperation: Codable, Equatable {
             return "Trigger TCC"
         case .cancelOperation:
             return "Cancel operation"
+        case .hdpimProgress(let id):
+            return "HDPIM progress: \(id)"
+        case .cancelHDPIMOperation(let id):
+            return "Cancel HDPIM operation: \(id)"
         case .getVersion:
             return "Get version"
         }
@@ -65,6 +77,7 @@ struct HDPIMUninstallHelperRequest: Codable, Equatable {
     let target: Target
     let moduleIds: [String]
     let packageKeys: [PackageKey]
+    var preservingUserPreferences: Bool? = nil
 
     var description: String {
         switch target {
@@ -85,9 +98,11 @@ struct HelperOperationResult: Codable {
     let success: Bool
     let output: String
     let exitCode: Int32?
+    var operationID: UUID? = nil
+    var diagnostic: HelperDiagnosticResult? = nil
 
-    static func success(_ output: String = "") -> HelperOperationResult {
-        HelperOperationResult(success: true, output: output, exitCode: 0)
+    static func success(_ output: String = "", operationID: UUID? = nil) -> HelperOperationResult {
+        HelperOperationResult(success: true, output: output, exitCode: 0, operationID: operationID)
     }
 
     static func failure(_ error: String, exitCode: Int32? = nil) -> HelperOperationResult {
@@ -99,4 +114,14 @@ struct HDPIMInstallProgress: Codable {
     let output: String
     let isComplete: Bool
     let exitCode: Int32?
+}
+
+/// 可选结果字段兼容旧 Helper；诊断客户端要求该字段存在，避免误判旧协议回复。
+struct HelperDiagnosticResult: Codable, Equatable {
+    let standardOutput: String
+    let standardError: String
+    let duration: TimeInterval
+    let timedOut: Bool
+    let cancelled: Bool
+    let outputTruncated: Bool
 }
